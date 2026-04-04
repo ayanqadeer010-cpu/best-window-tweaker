@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Windows 11 Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI Variable Display', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #000;
+            height: 100vh;
+            width: 100vw;
+            user-select: none;
+        }
+
+        #desktop-wrapper {
+            display: none;
+            height: 100vh;
+            width: 100vw;
+            background: url('https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/wallpaper/default/img0.jpg') center/cover no-repeat;
+        }
+
+        /* Boot Animation */
+        #boot-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .boot-logo {
+            width: 120px;
+            margin-bottom: 60px;
+        }
+
+        .loader {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Lockscreen */
+        #lock-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/wallpaper/default/img0.jpg') center/cover no-repeat;
+            display: none;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 80px 0;
+            z-index: 9998;
+            color: white;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        .lock-time {
+            font-size: 80px;
+            font-weight: 600;
+        }
+
+        .lock-date {
+            font-size: 24px;
+        }
+
+        .login-btn {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 10px 40px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .login-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* OOBE (Setup) Styles */
+        #oobe-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #e3eaf5;
+            background-image: 
+                radial-gradient(at 0% 0%, #ffffff 0px, transparent 50%),
+                radial-gradient(at 100% 0%, #d7e4f5 0px, transparent 50%),
+                radial-gradient(at 100% 100%, #e3eaf5 0px, transparent 50%),
+                radial-gradient(at 0% 100%, #ffffff 0px, transparent 50%),
+                radial-gradient(at 50% 50%, #f0f4f9 0px, transparent 50%);
+            background-size: 200% 200%;
+            animation: meshGradient 15s ease infinite;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9997;
+            color: #1a1a1a;
+        }
+
+        @keyframes meshGradient {
+            0% { background-position: 0% 0%; }
+            50% { background-position: 100% 100%; }
+            100% { background-position: 0% 0%; }
+        }
+
+        .oobe-container {
+            width: 1024px;
+            height: 640px;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(60px) saturate(180%);
+            border-radius: 8px;
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.15);
+            display: flex;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+
+        .oobe-left {
+            width: 48%;
+            padding: 80px 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: flex-start;
+        }
+
+        .oobe-right {
+            width: 52%;
+            padding: 80px 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        .oobe-illustration {
+            width: 100%;
+            max-width: 380px;
+            margin-bottom: 60px;
+            filter: drop-shadow(0 20px 40px rgba(0,0,0,0.1));
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .oobe-title {
+            font-size: 32px;
+            font-weight: 500;
+            line-height: 1.2;
+            color: #000;
+            letter-spacing: -0.5px;
+        }
+
+        .oobe-step {
+            display: none;
+            animation: fadeInOOBE 0.6s cubic-bezier(0.1, 0.9, 0.2, 1);
+        }
+
+        @keyframes fadeInOOBE {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .oobe-step.active {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .oobe-list-container {
+            flex-grow: 1;
+            overflow-y: auto;
+            margin-bottom: 40px;
+            padding-right: 12px;
+        }
+
+        .oobe-list-item {
+            padding: 14px 20px;
+            margin-bottom: 6px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.1, 0.9, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 15px;
+            background: rgba(255, 255, 255, 0.5);
+            border: 1px solid transparent;
+        }
+
+        .oobe-list-item:hover {
+            background: rgba(255, 255, 255, 0.8);
+        }
+
+        .oobe-list-item.selected {
+            background: #ffffff;
+            border: 1.5px solid #0067c0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .oobe-btn {
+            background: #0067c0;
+            color: white;
+            padding: 7px 42px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            align-self: flex-end;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+
+        .oobe-btn:hover {
+            background: #005a9e;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        #preparing-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #001831 0%, #000000 100%);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9996;
+            color: white;
+            text-align: center;
+        }
+
+        .oobe-input {
+            width: 100%;
+            padding: 10px 12px;
+            background: #fff;
+            border: 1px solid #858585;
+            border-bottom: 2px solid #0067c0;
+            border-radius: 4px;
+            font-size: 15px;
+            outline: none;
+            margin-bottom: 12px;
+        }
+
+        .oobe-input:focus {
+            border-color: #0067c0;
+        }
+
+        #prep-text {
+            transition: opacity 0.5s ease-in-out;
+        }
+
+        /* Dark Theme Styles */
+        body.dark-theme .taskbar {
+            background: rgba(20, 20, 20, 0.75);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        body.dark-theme .taskbar-right { color: white; }
+        body.dark-theme .start-menu {
+            background: rgba(32, 32, 32, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        body.dark-theme .start-search { background: #333; border-color: #444; color: #ccc; }
+        body.dark-theme .app-icon span { color: #eee; }
+        body.dark-theme .app-icon:hover { background: rgba(255, 255, 255, 0.1); }
+        body.dark-theme .window {
+            background: rgba(32, 32, 32, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        body.dark-theme .window-header { background: rgba(0, 0, 0, 0.2); }
+        body.dark-theme .window-content { background: #1e1e1e; color: #eee; }
+
+        .desktop {
+            height: calc(100vh - 48px);
+            width: 100vw;
+            position: relative;
+        }
+
+        .taskbar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 48px;
+            background: rgba(243, 243, 243, 0.85);
+            backdrop-filter: blur(40px) saturate(150%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 0 10px;
+            z-index: 1000;
+            border-top: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+        }
+
+        .taskbar-icons {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .icon {
+            width: 32px;
+            height: 32px;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 4px;
+        }
+
+        .icon:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+
+        .icon img {
+            width: 24px;
+            height: 24px;
+        }
+
+        .taskbar-right {
+            position: absolute;
+            right: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #333;
+            font-size: 12px;
+        }
+
+        .clock {
+            text-align: right;
+            line-height: 1.2;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .clock:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .start-menu {
+            position: fixed;
+            bottom: -600px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 520px;
+            height: 540px;
+            background: rgba(243, 243, 243, 0.85);
+            backdrop-filter: blur(40px);
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            transition: bottom 0.3s cubic-bezier(0.1, 0.7, 0.1, 1);
+            padding: 24px;
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+
+        .start-menu.active {
+            bottom: 60px;
+        }
+
+        .start-search {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 8px 12px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #666;
+        }
+
+        .pinned-section {
+            flex-grow: 1;
+        }
+
+        .pinned-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 16px;
+        }
+
+        .app-icon {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .app-icon:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .app-icon img {
+            width: 32px;
+            height: 32px;
+        }
+
+        .app-icon span {
+            font-size: 11px;
+            color: #333;
+        }
+
+        .desktop-icons {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .desktop-icon {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 80px;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 4px;
+        }
+
+        .desktop-icon:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .desktop-icon img {
+            width: 40px;
+            height: 40px;
+            margin-bottom: 4px;
+        }
+
+        .desktop-icon span {
+            font-size: 12px;
+            text-align: center;
+        }
+    <style>
+        .xp-mode .taskbar {
+            background: linear-gradient(to bottom, #245edb 0%, #3f8cf3 9%, #245edb 18%, #245edb 92%, #1941a5 100%);
+            height: 30px;
+            justify-content: flex-start;
+            border-top: 1px solid #1038a6;
+        }
+
+        .xp-mode .taskbar-icons {
+            gap: 0;
+            height: 100%;
+        }
+
+        .xp-mode #startBtn {
+            background: linear-gradient(to bottom, #388e3c 0%, #4caf50 10%, #388e3c 25%, #1b5e20 100%);
+            width: 100px;
+            height: 30px;
+            border-radius: 0 10px 10px 0;
+            border: 1px solid #1b5e20;
+        }
+
+        .xp-mode .taskbar-right {
+            background: linear-gradient(to bottom, #0997ff 0%, #0053ee 100%);
+            border-left: 1px solid #1038a6;
+            height: 100%;
+        }
+
+        .xp-mode .desktop-icon span {
+            color: #fff;
+            background: #245edb;
+            padding: 2px 5px;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div id="boot-screen">
+        <svg class="boot-logo" viewBox="0 0 88 88" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0 0H42V42H0V0Z" fill="#0078D4"/>
+            <path d="M46 0H88V42H46V0Z" fill="#0078D4"/>
+            <path d="M0 46H42V88H0V46Z" fill="#0078D4"/>
+            <path d="M46 46H88V88H46V46Z" fill="#0078D4"/>
+        </svg>
+        <div class="loader"></div>
+    </div>
+
+    <div id="oobe-screen">
+        <div class="oobe-container">
+            <div class="oobe-left">
+                <div id="oobe-illustration-container" class="oobe-illustration">
+                    <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                        <path fill="#0078D4" d="M44.7,-76.4C58.1,-69.2,69.2,-58.1,76.4,-44.7C83.7,-31.3,87,-15.7,85.2,-0.9C83.5,13.8,76.5,27.7,68.2,40.1C59.9,52.5,50.1,63.4,38.1,71.1C26,78.8,13,83.3,-0.6,84.4C-14.3,85.5,-28.5,83.1,-41.2,76.4C-53.9,69.7,-65,58.7,-73,45.8C-81,32.9,-85.9,18.1,-85.5,3.5C-85.1,-11.1,-79.4,-25.5,-70.7,-37.6C-62,-49.7,-50.2,-59.5,-37.5,-67.2C-24.8,-74.9,-12.4,-80.5,1.9,-83.8C16.2,-87.1,31.3,-83.6,44.7,-76.4Z" transform="translate(100 100)" />
+                    </svg>
+                </div>
+                <h1 class="oobe-title" id="oobe-left-title">Is this the right country or region?</h1>
+            </div>
+            <div class="oobe-right">
+                <div class="oobe-step active" id="oobe-region">
+                    <div class="oobe-list-container">
+                        <div class="oobe-list-item selected">Afghanistan</div>
+                        <div class="oobe-list-item">Albania</div>
+                        <div class="oobe-list-item">Algeria</div>
+                        <div class="oobe-list-item">American Samoa</div>
+                        <div class="oobe-list-item">Andorra</div>
+                        <div class="oobe-list-item">Angola</div>
+                        <div class="oobe-list-item">Anguilla</div>
+                        <div class="oobe-list-item">Antarctica</div>
+                        <div class="oobe-list-item">Antigua and Barbuda</div>
+                        <div class="oobe-list-item">Argentina</div>
+                        <div class="oobe-list-item">Armenia</div>
+                        <div class="oobe-list-item">Aruba</div>
+                        <div class="oobe-list-item">Australia</div>
+                        <div class="oobe-list-item">Austria</div>
+                        <div class="oobe-list-item">United Kingdom</div>
+                        <div class="oobe-list-item">United States</div>
+                    </div>
+                    <button class="oobe-btn" onclick="nextOOBEStep('region')">Yes</button>
+                </div>
+
+                <div class="oobe-step" id="oobe-keyboard">
+                    <h3 class="text-xl font-medium mb-6">Is this the right keyboard layout or input method?</h3>
+                    <div class="oobe-list-container">
+                        <div class="oobe-list-item selected">US</div>
+                        <div class="oobe-list-item">US (International)</div>
+                        <div class="oobe-list-item">United Kingdom</div>
+                        <div class="oobe-list-item">United Kingdom (Extended)</div>
+                        <div class="oobe-list-item">QWERTY</div>
+                        <div class="oobe-list-item">AZERTY</div>
+                    </div>
+                    <button class="oobe-btn" onclick="nextOOBEStep('keyboard')">Yes</button>
+                </div>
+
+                <div class="oobe-step" id="oobe-user">
+                    <h3 class="text-xl font-medium mb-6">Who's going to use this device?</h3>
+                    <input type="text" id="oobe-username-input" placeholder="Name" class="oobe-input" autofocus>
+                    <p class="text-xs text-gray-500 mb-8">This name will be your account name on this device.</p>
+                    <button class="oobe-btn" onclick="nextOOBEStep('user')">Next</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="preparing-screen">
+        <div class="loader mb-12"></div>
+        <h1 class="text-3xl font-light mb-4" id="prep-text">Getting things ready for you</h1>
+        <p class="text-lg opacity-70">This might take a few minutes. Don't turn off your PC.</p>
+    </div>
+
+    <div id="lock-screen">
+        <div class="flex flex-col items-center">
+            <div class="lock-time" id="lock-time">00:00</div>
+            <div class="lock-date" id="lock-date">Monday, 1 January</div>
+        </div>
+        <div class="flex flex-col items-center gap-4">
+            <div class="w-24 h-24 rounded-full bg-blue-500 flex items-center justify-center text-4xl border-4 border-white/20">A</div>
+            <span class="text-2xl font-semibold">ayanqadeer010-cpu</span>
+            <button class="login-btn" onclick="unlock()">Sign in</button>
+        </div>
+        <div class="flex gap-6 text-xl">
+            <i class="fa-solid fa-wifi"></i>
+            <i class="fa-solid fa-power-off"></i>
+        </div>
+    </div>
+
+    <div id="desktop-wrapper">
+        <div class="desktop" id="desktop">
+            <div class="desktop-icons">
+                <div class="desktop-icon" onclick="openApp('This PC', 'https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/thispc.png')">
+                    <img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/thispc.png" alt="This PC">
+                    <span>This PC</span>
+                </div>
+                <div class="desktop-icon" onclick="openApp('Recycle Bin', 'https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/bin0.png')">
+                    <img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/bin0.png" alt="Recycle Bin">
+                    <span>Recycle Bin</span>
+                </div>
+                <div class="desktop-icon" onclick="openApp('Edge', 'https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/edge.png')">
+                    <img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/edge.png" alt="Edge">
+                    <span>Microsoft Edge</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="windows-container"></div>
+    <input type="file" id="wallpaper-input" accept="image/*" style="display: none;">
+
+    <style>
+        .window {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(20px);
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            min-width: 300px;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 100;
+        }
+
+        .window-header {
+            background: rgba(255, 255, 255, 0.5);
+            padding: 8px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: move;
+        }
+
+        .window-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 16px;
+        }
+
+        .window-content {
+            flex-grow: 1;
+            padding: 20px;
+            background: white;
+        }
+    </style>
+
+    <div class="start-menu" id="startMenu">
+        <div class="start-search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <span>Type here to search</span>
+        </div>
+        <div class="pinned-section">
+            <div class="flex justify-between items-center mb-4">
+                <span class="font-semibold text-sm">Pinned</span>
+                <button class="bg-white px-2 py-1 rounded text-xs border border-gray-300">All apps ></button>
+            </div>
+            <div class="pinned-grid">
+                <div class="app-icon" onclick="openApp('Edge', 'https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/edge.png')"><img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/edge.png" alt="Edge"><span>Edge</span></div>
+                <div class="app-icon" onclick="openApp('Word', 'https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/word.png')"><img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/word.png" alt="Word"><span>Word</span></div>
+                <div class="app-icon" onclick="openApp('Excel', 'https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/excel.png')"><img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/excel.png" alt="Excel"><span>Excel</span></div>
+                <div class="app-icon" onclick="openApp('PowerPoint', 'https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/powerpoint.png')"><img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/powerpoint.png" alt="PPT"><span>PowerPoint</span></div>
+                <div class="app-icon" onclick="openApp('Mail', 'https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/mail.png')"><img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/mail.png" alt="Mail"><span>Mail</span></div>
+                <div class="app-icon" onclick="openApp('Calendar', 'https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/calendar.png')"><img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/calendar.png" alt="Calendar"><span>Calendar</span></div>
+                <div class="app-icon" onclick="openApp('Store', 'https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/store.png')"><img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/store.png" alt="Store"><span>Store</span></div>
+                <div class="app-icon" onclick="openApp('Photos', 'https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/photos.png')"><img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/photos.png" alt="Photos"><span>Photos</span></div>
+                <div class="app-icon" onclick="openApp('Settings', 'https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/settings.png')"><img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/settings.png" alt="Settings"><span>Settings</span></div>
+                <div class="app-icon" onclick="openApp('Calculator', 'https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/calculator.png')"><img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/calculator.png" alt="Calc"><span>Calculator</span></div>
+                <div class="app-icon" onclick="openApp('Notepad', 'https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/notepad.png')"><img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/notepad.png" alt="Notepad"><span>Notepad</span></div>
+                <div class="app-icon" onclick="openApp('Paint', 'https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/paint.png')"><img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/paint.png" alt="Paint"><span>Paint</span></div>
+                <div class="app-icon" onclick="toggleXPTheme()"><img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/home.png" alt="XP"><span>XP Theme</span></div>
+            </div>
+        </div>
+        <div class="flex justify-between items-center mt-8 pt-4 border-t border-gray-300">
+            <div class="flex items-center gap-2 cursor-pointer hover:bg-white p-2 rounded">
+                <div class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs">A</div>
+                <span class="text-xs font-semibold">ayanqadeer010-cpu</span>
+            </div>
+            <i class="fa-solid fa-power-off cursor-pointer hover:text-blue-500"></i>
+        </div>
+    </div>
+
+    <div class="taskbar">
+        <div class="taskbar-icons">
+            <div class="icon" id="startBtn">
+                <img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/home.png" alt="Start">
+            </div>
+            <div class="icon">
+                <img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/search.png" alt="Search">
+            </div>
+            <div class="icon">
+                <img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/widget.png" alt="Widgets">
+            </div>
+            <div class="icon">
+                <img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/explorer.png" alt="Explorer">
+            </div>
+            <div class="icon">
+                <img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/edge.png" alt="Edge">
+            </div>
+            <div class="icon">
+                <img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/store.png" alt="Store">
+            </div>
+        </div>
+        <div class="taskbar-right">
+            <i class="fa-solid fa-chevron-up"></i>
+            <div class="flex gap-3">
+                <i class="fa-solid fa-wifi"></i>
+                <i class="fa-solid fa-volume-high"></i>
+                <i class="fa-solid fa-battery-three-quarters"></i>
+            </div>
+            <div class="clock" id="clock">
+                <div id="time"></div>
+                <div id="date"></div>
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <script>
+        // Boot & Setup Flow Logic
+        setTimeout(() => {
+            document.getElementById('boot-screen').style.display = 'none';
+            document.getElementById('oobe-screen').style.display = 'flex';
+        }, 2500);
+
+        function nextOOBEStep(currentStep) {
+            const steps = ['region', 'keyboard', 'user'];
+            const currentIndex = steps.indexOf(currentStep);
+            
+            document.getElementById(`oobe-${currentStep}`).classList.remove('active');
+            
+            if (currentIndex < steps.length - 1) {
+                const nextStep = steps[currentIndex + 1];
+                document.getElementById(`oobe-${nextStep}`).classList.add('active');
+                
+                const leftTitle = document.getElementById('oobe-left-title');
+                const bloomPath = document.querySelector('#oobe-illustration-container path');
+                
+                if (nextStep === 'keyboard') {
+                    leftTitle.innerText = "Is this the right keyboard layout or input method?";
+                    bloomPath.setAttribute('fill', '#8E44AD'); // Purple for keyboard
+                } else if (nextStep === 'user') {
+                    leftTitle.innerText = "Who's going to use this device?";
+                    bloomPath.setAttribute('fill', '#16A085'); // Teal for user
+                }
+            } else {
+                finishOOBE();
+            }
+        }
+
+        function finishOOBE() {
+            const nameInput = document.getElementById('oobe-username-input');
+            const name = nameInput.value.trim() || "ayanqadeer010-cpu";
+            
+            // Update all instances of user name
+            document.querySelectorAll('.font-semibold, .text-xs.font-semibold, .text-2xl.font-semibold').forEach(el => {
+                if (el.innerText.toLowerCase().includes('user') || el.innerText === 'ayanqadeer010-cpu') {
+                    el.innerText = name;
+                }
+            });
+
+            document.getElementById('oobe-screen').style.display = 'none';
+            document.getElementById('preparing-screen').style.display = 'flex';
+
+            const prepTexts = [
+                "Getting things ready for you",
+                "This might take a few minutes",
+                "Please keep your PC on and plugged in",
+                "Almost there",
+                "Good things coming your way"
+            ];
+            let i = 0;
+            const prepTextElement = document.getElementById('prep-text');
+            const prepInterval = setInterval(() => {
+                if (i < prepTexts.length) {
+                    prepTextElement.style.opacity = 0;
+                    setTimeout(() => {
+                        prepTextElement.innerText = prepTexts[i++];
+                        prepTextElement.style.opacity = 1;
+                    }, 500);
+                } else {
+                    clearInterval(prepInterval);
+                    document.getElementById('preparing-screen').style.display = 'none';
+                    document.getElementById('lock-screen').style.display = 'flex';
+                }
+            }, 4000);
+        }
+
+        function unlock() {
+            document.getElementById('lock-screen').style.display = 'none';
+            document.getElementById('desktop-wrapper').style.display = 'block';
+        }
+
+        function updateLockClock() {
+            const now = new Date();
+            const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const date = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+            
+            const lockTime = document.getElementById('lock-time');
+            const lockDate = document.getElementById('lock-date');
+            
+            if (lockTime) lockTime.textContent = time;
+            if (lockDate) lockDate.textContent = date;
+        }
+        setInterval(updateLockClock, 1000);
+        updateLockClock();
+        function toggleXPTheme() {
+            document.body.classList.toggle('xp-mode');
+            startMenu.classList.remove('active');
+            if (document.body.classList.contains('xp-mode')) {
+                document.getElementById('desktop-wrapper').style.background = "url('https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/wallpaper/default/img0.jpg') center/cover no-repeat"; // You can change this to Bliss
+            }
+        }
+
+        // Start Menu Toggle
+        const startBtn = document.getElementById('startBtn');
+        const startMenu = document.getElementById('startMenu');
+
+        startBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            startMenu.classList.toggle('active');
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!startMenu.contains(e.target) && e.target !== startBtn) {
+                startMenu.classList.remove('active');
+            }
+        });
+
+        // OOBE Selection Logic
+        document.querySelectorAll('.oobe-list-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const parent = item.parentElement;
+                parent.querySelectorAll('.oobe-list-item').forEach(el => el.classList.remove('selected'));
+                item.classList.add('selected');
+            });
+        });
+
+        // Clock
+        function updateClock() {
+            const now = new Date();
+            const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const date = now.toLocaleDateString([], { day: '2-digit', month: '2-digit', year: 'numeric' });
+            document.getElementById('time').textContent = time;
+            document.getElementById('date').textContent = date;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        const windowsContainer = document.getElementById('windows-container');
+        const wallpaperInput = document.getElementById('wallpaper-input');
+
+        wallpaperInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    document.getElementById('desktop-wrapper').style.background = `url('${event.target.result}') center/cover no-repeat`;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function openApp(appName, iconUrl) {
+            const windowId = `win-${Date.now()}`;
+            let content = `
+                <h2 class="text-xl font-bold mb-4">Welcome to ${appName}</h2>
+                <p>This is a simulated ${appName} window in the Windows 11 Simulator.</p>
+            `;
+
+            if (appName === 'Settings') {
+                content = renderSettings();
+            }
+
+            const windowHtml = `
+                <div class="window" id="${windowId}" style="top: 100px; left: 100px; width: 800px; height: 600px;">
+                    <div class="window-header" onmousedown="dragWindow(event, '${windowId}')">
+                        <div class="window-title">
+                            <img src="${iconUrl}" width="16" height="16">
+                            <span>${appName}</span>
+                        </div>
+                        <div class="window-controls">
+                            <i class="fa-solid fa-minus cursor-pointer hover:bg-gray-200 px-2 py-1"></i>
+                            <i class="fa-solid fa-square cursor-pointer hover:bg-gray-200 px-2 py-1"></i>
+                            <i class="fa-solid fa-xmark cursor-pointer hover:bg-red-500 hover:text-white px-2 py-1" onclick="closeWindow('${windowId}')"></i>
+                        </div>
+                    </div>
+                    <div class="window-content overflow-y-auto h-full p-0">
+                        ${content}
+                    </div>
+                </div>
+            `;
+            windowsContainer.insertAdjacentHTML('beforeend', windowHtml);
+            startMenu.classList.remove('active');
+        }
+
+        function renderSettings() {
+            return `
+                <div class="flex h-full">
+                    <div class="w-64 bg-gray-100 dark:bg-zinc-900 p-4 border-r border-gray-200 dark:border-zinc-800">
+                        <h3 class="text-xs font-bold text-gray-500 uppercase mb-4 px-2">Settings</h3>
+                        <div class="space-y-1">
+                            <div class="p-2 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-md cursor-pointer flex items-center gap-3">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span class="text-sm font-medium">Personalization</span>
+                            </div>
+                            <div class="p-2 hover:bg-gray-200 dark:hover:bg-zinc-800 rounded-md cursor-pointer flex items-center gap-3 transition-colors">
+                                <i class="fa-solid fa-laptop"></i>
+                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300">System</span>
+                            </div>
+                            <div class="p-2 hover:bg-gray-200 dark:hover:bg-zinc-800 rounded-md cursor-pointer flex items-center gap-3 transition-colors">
+                                <i class="fa-solid fa-info-circle"></i>
+                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300">About</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex-1 p-8 bg-white dark:bg-zinc-950 overflow-y-auto">
+                        <h2 class="text-2xl font-semibold mb-8 text-gray-900 dark:text-white">Personalization</h2>
+                        
+                        <div class="space-y-8">
+                            <section>
+                                <h3 class="text-lg font-medium mb-4 text-gray-800 dark:text-zinc-200">Background</h3>
+                                <div class="grid grid-cols-3 gap-4 mb-4">
+                                    <div onclick="setWallpaper('https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/wallpaper/default/img0.jpg')" class="aspect-video rounded-md overflow-hidden border-2 border-transparent hover:border-blue-500 cursor-pointer transition-all shadow-sm">
+                                        <img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/wallpaper/default/img0.jpg" class="w-full h-full object-cover">
+                                    </div>
+                                    <div onclick="setWallpaper('https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/wallpaper/default/img1.jpg')" class="aspect-video rounded-md overflow-hidden border-2 border-transparent hover:border-blue-500 cursor-pointer transition-all shadow-sm">
+                                        <img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/wallpaper/default/img1.jpg" class="w-full h-full object-cover">
+                                    </div>
+                                    <div onclick="setWallpaper('https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/wallpaper/glow/img0.jpg')" class="aspect-video rounded-md overflow-hidden border-2 border-transparent hover:border-blue-500 cursor-pointer transition-all shadow-sm">
+                                        <img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/wallpaper/glow/img0.jpg" class="w-full h-full object-cover">
+                                    </div>
+                                </div>
+                                <button onclick="document.getElementById('wallpaper-input').click()" class="flex items-center gap-2 px-4 py-2 bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 text-gray-800 dark:text-white rounded-md transition-colors border border-gray-300 dark:border-zinc-700">
+                                    <i class="fa-solid fa-image"></i>
+                                    <span>Browse photos</span>
+                                </button>
+                            </section>
+
+                            <section>
+                                <h3 class="text-lg font-medium mb-4 text-gray-800 dark:text-zinc-200">Themes</h3>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div onclick="setTheme('light')" class="p-4 rounded-lg border border-gray-200 dark:border-zinc-800 hover:border-blue-500 cursor-pointer transition-all bg-gray-50 dark:bg-zinc-900 group">
+                                        <div class="w-full h-24 bg-white rounded-md mb-3 border border-gray-200 shadow-sm"></div>
+                                        <span class="text-sm font-medium group-hover:text-blue-500 transition-colors">Windows Light</span>
+                                    </div>
+                                    <div onclick="setTheme('dark')" class="p-4 rounded-lg border border-gray-200 dark:border-zinc-800 hover:border-blue-500 cursor-pointer transition-all bg-gray-50 dark:bg-zinc-900 group">
+                                        <div class="w-full h-24 bg-zinc-900 rounded-md mb-3 border border-zinc-800 shadow-sm"></div>
+                                        <span class="text-sm font-medium group-hover:text-blue-500 transition-colors">Windows Dark</span>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section>
+                                <h3 class="text-lg font-medium mb-4 text-gray-800 dark:text-zinc-200">Icons</h3>
+                                <div class="space-y-3">
+                                    <div onclick="setIconSet('modern')" class="flex items-center justify-between p-4 rounded-lg border border-gray-200 dark:border-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-900 cursor-pointer transition-colors">
+                                        <div class="flex items-center gap-4">
+                                            <img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/home.png" class="w-8 h-8">
+                                            <div>
+                                                <div class="font-medium text-gray-900 dark:text-white">Modern Icons</div>
+                                                <div class="text-xs text-gray-500">Default Windows 11 style</div>
+                                            </div>
+                                        </div>
+                                        <i class="fa-solid fa-circle-check text-blue-500"></i>
+                                    </div>
+                                    <div onclick="setIconSet('classic')" class="flex items-center justify-between p-4 rounded-lg border border-gray-200 dark:border-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-900 cursor-pointer transition-colors">
+                                        <div class="flex items-center gap-4 opacity-60">
+                                            <img src="https://raw.githubusercontent.com/blueedgetechno/windows11/master/public/img/icon/bin0.png" class="w-8 h-8">
+                                            <div>
+                                                <div class="font-medium text-gray-900 dark:text-white">Classic Icons</div>
+                                                <div class="text-xs text-gray-500">Windows 10/XP style</div>
+                                            </div>
+                                        </div>
+                                        <i class="fa-solid fa-circle text-gray-300 dark:text-zinc-700"></i>
+                                    </div>
+                                </div>
+                            </section>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function setWallpaper(url) {
+            document.getElementById('desktop-wrapper').style.background = `url('${url}') center/cover no-repeat`;
+        }
+
+        function setTheme(theme) {
+            if (theme === 'dark') {
+                document.body.classList.add('dark-theme');
+            } else {
+                document.body.classList.remove('dark-theme');
+            }
+        }
+
+        function setIconSet(set) {
+            if (set === 'classic') {
+                alert("Classic icons applied! (Simulated)");
+            } else {
+                alert("Modern icons applied!");
+            }
+        }
+
+        function closeWindow(windowId) {
+            document.getElementById(windowId).remove();
+        }
+
+        function dragWindow(e, windowId) {
+            const win = document.getElementById(windowId);
+            let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+            
+            pos3 = e.clientX;
+            pos4 = e.clientY;
+            
+            document.onmouseup = closeDragElement;
+            document.onmousemove = elementDrag;
+
+            function elementDrag(e) {
+                e.preventDefault();
+                pos1 = pos3 - e.clientX;
+                pos2 = pos4 - e.clientY;
+                pos3 = e.clientX;
+                pos4 = e.clientY;
+                win.style.top = (win.offsetTop - pos2) + "px";
+                win.style.left = (win.offsetLeft - pos1) + "px";
+            }
+
+            function closeDragElement() {
+                document.onmouseup = null;
+                document.onmousemove = null;
+            }
+        }
+    </script>
+</body>
+</html>
